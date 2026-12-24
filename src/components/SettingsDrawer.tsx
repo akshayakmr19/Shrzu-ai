@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronRight,
+  Eye,
+  EyeOff,
+  KeyRound,
   Lock,
   Mic,
   Radio,
@@ -12,6 +15,10 @@ import {
   X,
 } from 'lucide-react';
 import { ShrzuSettings, SmartTvState, SmartTvType } from '../types';
+import {
+  getStoredGeminiApiKey,
+  setStoredGeminiApiKey,
+} from '../lib/shrzuClient';
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -53,8 +60,24 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   const [tvTestMsg, setTvTestMsg] = useState<string | null>(null);
   const [testingGemini, setTestingGemini] = useState(false);
   const [testingVoice, setTestingVoice] = useState(false);
+  const [apkKey, setApkKey] = useState('');
+  const [showApkKey, setShowApkKey] = useState(false);
+  const [apkKeySaved, setApkKeySaved] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setApkKey(getStoredGeminiApiKey());
+      setApkKeySaved(false);
+    }
+  }, [open]);
 
   if (!open) return null;
+
+  const handleApkKeyChange = (value: string) => {
+    setApkKey(value);
+    setStoredGeminiApiKey(value);
+    setApkKeySaved(true);
+  };
 
   const handleTvTypeChange = (tvType: SmartTvType) => {
     onUpdateTv({
@@ -149,8 +172,46 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
             <p className="text-[11px] leading-relaxed text-purple-100/80">
               {geminiStatus.detail ||
-                'Your Gemini API key is configured automatically on the server via Settings > Secrets.'}
+                'Web preview uses your server secret automatically. For the standalone Android APK, enter your Gemini API key below.'}
             </p>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="shrzu-apk-gemini-key"
+                  className="flex items-center gap-1.5 text-[11px] font-medium text-pink-100"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-pink-300" />
+                  Gemini API Key (For Standalone APK)
+                </label>
+                {apkKeySaved && (
+                  <span className="text-[10px] font-medium text-emerald-300">Saved locally</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  id="shrzu-apk-gemini-key"
+                  type={showApkKey ? 'text' : 'password'}
+                  value={apkKey}
+                  onChange={(e) => handleApkKeyChange(e.target.value)}
+                  placeholder="AIzaSy... (stored only on this device)"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-[#0b0813]/85 px-3 font-mono text-xs text-white placeholder:text-purple-200/35 focus:border-pink-400/55 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApkKey((v) => !v)}
+                  aria-label={showApkKey ? 'Hide API key' : 'Show API key'}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-purple-100 transition hover:bg-white/10"
+                >
+                  {showApkKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="text-[10px] leading-relaxed text-purple-200/60">
+                Saved in localStorage and used directly when running inside the Android APK or when <span className="font-mono">/api/shrzu/*</span> is unavailable.
+              </p>
+            </div>
 
             <div className="grid grid-cols-2 gap-2">
               <button

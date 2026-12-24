@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VoiceState } from '../types';
+import { callShrzuTts } from '../lib/shrzuClient';
 
 interface SpeechRecognitionInstance {
   continuous: boolean;
@@ -366,27 +367,7 @@ export function useVoiceEngine(options: UseVoiceEngineOptions) {
       optionsRef.current.onVoiceStateChange('speaking');
 
       try {
-        const res = await fetch('/api/shrzu/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text,
-            voice: optionsRef.current.voice,
-            language: optionsRef.current.language,
-          }),
-        });
-
-        const data = (await res.json()) as {
-          audioBase64?: string;
-          mimeType?: string;
-          error?: string;
-        };
-
-        if (!res.ok || !data.audioBase64) {
-          const reason = data.error || `TTS HTTP ${res.status}`;
-          speakWithBrowserFallback(text, reason);
-          return { engine: 'browser_fallback', ok: true, error: reason };
-        }
+        const data = await callShrzuTts(text, optionsRef.current.voice);
 
         // Primary path: Web Audio API decoded buffer routed to AnalyserNode
         try {

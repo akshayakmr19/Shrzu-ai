@@ -1,0 +1,8 @@
+{
+  "appId": "com.shrzu.assistant",
+  "appName": "Shrzu",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

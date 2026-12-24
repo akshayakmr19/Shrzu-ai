@@ -228,7 +228,7 @@ export const BrainMemoryDrawer: React.FC<BrainMemoryDrawerProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-purple-200/75">
-                  Native Android modules added under <span className="font-mono text-cyan-200">/android/app/src/main/</span>
+                  Native Android modules added under <span className="font-mono text-cyan-200">/native-android-reference/app/src/main/</span>
                 </p>
                 <button
                   type="button"

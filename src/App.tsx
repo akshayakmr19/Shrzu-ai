@@ -61,6 +61,11 @@ import { BrainMemoryDrawer } from './components/BrainMemoryDrawer';
 import { AppAutomationModal } from './components/AppAutomationModal';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { VoiceprintSetupModal } from './components/VoiceprintSetupModal';
+import {
+  callShrzuChat,
+  callShrzuTest,
+  checkShrzuHealth,
+} from './lib/shrzuClient';
 
 const WALLPAPER_BG = '/src/assets/images/shrzu_wallpaper_bg_1798133480067.jpg';
 
@@ -123,32 +128,22 @@ export default function App() {
   const interactionIdRef = useRef<string | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Check server-side Gemini configuration on launch
+  // Check server-side or standalone APK Gemini configuration on launch
   useEffect(() => {
     let active = true;
-    fetch('/api/health')
-      .then((res) => res.json() as Promise<{ ok?: boolean; hasKey?: boolean }>)
-      .then((data) => {
-        if (!active) return;
-        if (data.hasKey) {
-          setGeminiStatus({
-            state: 'connected',
-            detail: 'Connected to server Gemini API via Settings > Secrets.',
-          });
-        } else {
-          const msg = 'GEMINI_API_KEY is not configured in Settings > Secrets.';
-          setGeminiStatus({ state: 'error', detail: msg });
-          setErrorBanner(msg);
-          setActiveModal('settings');
-        }
-      })
-      .catch(() => {
-        if (!active) return;
+    void checkShrzuHealth().then((status) => {
+      if (!active) return;
+      if (status.hasKey) {
         setGeminiStatus({
-          state: 'error',
-          detail: 'Could not reach Shrzu server health endpoint.',
+          state: 'connected',
+          detail: status.detail,
         });
-      });
+      } else {
+        setGeminiStatus({ state: 'error', detail: status.detail });
+        setErrorBanner(status.detail);
+        setActiveModal('settings');
+      }
+    });
     return () => {
       active = false;
     };
@@ -451,34 +446,14 @@ export default function App() {
       setSubtitle(`You: "${text}"`);
 
       try {
-        const res = await fetch('/api/shrzu/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            history: messages.slice(-8).map((m) => ({ role: m.role, text: m.text })),
-            memories: memories.map((m) => ({ fact: m.fact, category: m.category })),
-            language: settings.language,
-            mode,
-            previousInteractionId: interactionIdRef.current,
-          }),
+        const data = await callShrzuChat({
+          message: text,
+          history: messages.slice(-8).map((m) => ({ role: m.role, text: m.text })),
+          memories: memories.map((m) => ({ fact: m.fact, category: m.category })),
+          language: settings.language,
+          mode,
+          previousInteractionId: interactionIdRef.current,
         });
-
-        const data = (await res.json()) as {
-          error?: string;
-          notice?: string;
-          reply?: string;
-          modelUsed?: string;
-          interactionId?: string;
-          toolActions?: Array<{ name: string; args: Record<string, unknown>; result: string }>;
-          sources?: SearchSource[];
-          generatedFiles?: Array<{ filename: string; language: string; code: string }>;
-          memoriesAdded?: Array<{ fact: string; category: string }>;
-        };
-
-        if (!res.ok) {
-          throw new Error(data.error || 'Could not reach Shrzu right now.');
-        }
 
         if (data.notice) {
           showToast(data.notice);
@@ -1227,15 +1202,9 @@ export default function App() {
         onTestGemini={async () => {
           setErrorBanner(null);
           try {
-            const res = await fetch('/api/shrzu/test', { method: 'POST' });
-            const data = (await res.json()) as {
-              connected?: boolean;
-              model?: string;
-              latencyMs?: number;
-              error?: string;
-            };
-            if (!res.ok || !data.connected) {
-              const msg = data.error || `HTTP ${res.status}`;
+            const data = await callShrzuTest();
+            if (!data.connected) {
+              const msg = data.error || 'Could not connect to Gemini.';
               setGeminiStatus({ state: 'error', detail: `Error: ${msg}` });
               setErrorBanner(`Gemini error: ${msg}`);
               return;
