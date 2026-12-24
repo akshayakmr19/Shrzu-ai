@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/shrzu_wallpaper_description"
+    android:settingsActivity="com.shrzu.assistant.MainActivity"
+    android:showMetadataInPreview="true"
+    android:thumbnail="@drawable/shrzu_wallpaper_thumb" />

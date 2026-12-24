@@ -1,0 +1,6 @@
+{
+  "name": "Shrzu",
+  "description": "Personal AI companion with affectionate multilingual voice, Gemini Live conversation, Google Search grounding, Smart TV & phone control, and live coding sandbox.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
